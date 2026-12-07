@@ -1,0 +1,12 @@
+{
+  "name": "Mohammed Nashat — Flutter Developer",
+  "short_name": "M. Nashat",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#07070D",
+  "theme_color": "#07070D",
+  "description": "Portfolio of Mohammed Nashat, Flutter Developer.",
+  "orientation": "any",
+  "prefer_related_applications": false,
+  "icons": []
+}
