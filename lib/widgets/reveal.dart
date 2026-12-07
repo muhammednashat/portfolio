@@ -49,6 +49,21 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   ScrollController? _scroll;
   bool _triggered = false;
   Timer? _delayTimer;
+  Timer? _pollTimer;
+  int _polls = 0;
+  double _viewport = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Safety net: keep checking for a few seconds after mount, so content
+    // already on screen always appears even if no scroll event happens.
+    _pollTimer = Timer.periodic(const Duration(milliseconds: 250), (t) {
+      _polls++;
+      _check();
+      if (_triggered || _polls > 16) t.cancel();
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -63,8 +78,10 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   }
 
   double get _viewportHeight {
+    if (_viewport > 0) return _viewport;
     final view = WidgetsBinding.instance.platformDispatcher.views.first;
-    return view.physicalSize.height / view.devicePixelRatio;
+    final h = view.physicalSize.height / view.devicePixelRatio;
+    return h > 0 ? h : 800;
   }
 
   void _check() {
@@ -78,6 +95,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     final top = renderObject.localToGlobal(Offset.zero).dy;
     if (top < _viewportHeight * 0.92) {
       _triggered = true;
+      _pollTimer?.cancel();
       _scroll?.removeListener(_check);
       _delayTimer = Timer(widget.delay, () {
         if (mounted) _controller.forward();
@@ -88,6 +106,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     _delayTimer?.cancel();
+    _pollTimer?.cancel();
     _scroll?.removeListener(_check);
     _controller.dispose();
     super.dispose();
@@ -95,6 +114,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    _viewport = MediaQuery.sizeOf(context).height;
     return AnimatedBuilder(
       animation: _curve,
       child: widget.child,
